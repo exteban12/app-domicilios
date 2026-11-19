@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Cliente {
+  id              Int         @id @default(autoincrement())
+  nombre          String
+  telefono        String      @unique
+  direccion       String
+  indicaciones    String?
+  fechaNacimiento DateTime?
+  creadoEn        DateTime    @default(now())
+  actualizadoEn   DateTime    @updatedAt
+  domicilios      Domicilio[]
+}
+
+model Turno {
+  id           Int         @id @default(autoincrement())
+  nombre       String?
+  inicioEn     DateTime    @default(now())
+  finEn        DateTime?
+  estado       String      @default("abierto") // abierto | cerrado
+  ultimoNumero Int         @default(0)
+  creadoEn     DateTime    @default(now())
+  domicilios   Domicilio[]
+}
+
+model Domicilio {
+  id           Int       @id @default(autoincrement())
+  clienteId    Int
+  turnoId      Int?
+  numeroTurno  Int?
+  notaPedido   String?
+  estado       String    @default("pendiente") // pendiente | confirmado | entregado | cancelado
+  confirmadoEn DateTime?
+  entregadoEn  DateTime?
+  creadoEn     DateTime  @default(now())
+  cliente      Cliente   @relation(fields: [clienteId], references: [id])
+  turno        Turno?    @relation(fields: [turnoId], references: [id])
+
+  @@index([turnoId])
+  @@index([clienteId])
+  @@index([estado, entregadoEn])
+}
