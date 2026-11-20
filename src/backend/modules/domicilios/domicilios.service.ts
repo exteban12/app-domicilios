@@ -1,4 +1,6 @@
 import { prisma } from "@/backend/core/db";
+import { puedeTransicionar } from "@/backend/modules/domicilios/domicilios.rules";
+import type { EstadoDomicilio } from "@/shared/types";
 
 export function listDomiciliosPendientes() {
   return prisma.domicilio.findMany({
@@ -48,47 +50,54 @@ export function crearDomicilioConfirmado(input: NuevoDomicilioInput) {
   });
 }
 
-export function cambiarEstadoDomicilio(id: number, estado: string) {
-  if (estado === "confirmado") {
-    return prisma.$transaction(async (tx) => {
-      const actual = await tx.domicilio.findUnique({ where: { id } });
-      if (!actual) throw new Error("NO_ENCONTRADO");
+export function cambiarEstadoDomicilio(id: number, estado: EstadoDomicilio) {
+  return prisma.$transaction(async (tx) => {
+    const actual = await tx.domicilio.findUnique({ where: { id } });
+    if (!actual) throw new Error("NO_ENCONTRADO");
 
-      if (actual.estado === "pendiente") {
-        const turno = await tx.turno.findFirst({
-          where: { estado: "abierto" },
-          orderBy: { inicioEn: "desc" },
-        });
-        if (!turno) throw new Error("TURNO_CERRADO");
+    const estadoActual = actual.estado as EstadoDomicilio;
 
-        const updated = await tx.turno.update({
-          where: { id: turno.id },
-          data: { ultimoNumero: { increment: 1 } },
-        });
+    // Idempotente: repetir la misma acción (doble clic, reintento de red) no
+    // debe reasignar número ni mover fechas.
+    if (estadoActual === estado) {
+      return tx.domicilio.findUniqueOrThrow({ where: { id }, include: { cliente: true } });
+    }
 
-        return tx.domicilio.update({
-          where: { id },
-          data: {
-            estado: "confirmado",
-            turnoId: turno.id,
-            numeroTurno: updated.ultimoNumero,
-            confirmadoEn: new Date(),
-          },
-          include: { cliente: true },
-        });
-      }
+    if (!puedeTransicionar(estadoActual, estado)) {
+      throw new Error("TRANSICION_INVALIDA");
+    }
+
+    if (estado === "confirmado") {
+      const turno = await tx.turno.findFirst({
+        where: { estado: "abierto" },
+        orderBy: { inicioEn: "desc" },
+      });
+      if (!turno) throw new Error("TURNO_CERRADO");
+
+      const updated = await tx.turno.update({
+        where: { id: turno.id },
+        data: { ultimoNumero: { increment: 1 } },
+      });
 
       return tx.domicilio.update({
         where: { id },
-        data: { estado: "confirmado", confirmadoEn: actual.confirmadoEn || new Date() },
+        data: {
+          estado: "confirmado",
+          turnoId: turno.id,
+          numeroTurno: updated.ultimoNumero,
+          confirmadoEn: actual.confirmadoEn || new Date(),
+        },
         include: { cliente: true },
       });
+    }
+
+    return tx.domicilio.update({
+      where: { id },
+      data: {
+        estado,
+        entregadoEn: estado === "entregado" ? new Date() : null,
+      },
+      include: { cliente: true },
     });
-  }
-
-  const data: { estado: string; entregadoEn?: Date | null } = { estado };
-  if (estado === "entregado") data.entregadoEn = new Date();
-  if (estado !== "entregado") data.entregadoEn = null;
-
-  return prisma.domicilio.update({ where: { id }, data, include: { cliente: true } });
+  });
 }

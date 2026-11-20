@@ -3,17 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDate, formatDateTime } from "@/frontend/lib/format";
-
-type Cliente = {
-  id: number;
-  nombre: string;
-  telefono: string;
-  direccion: string;
-  indicaciones?: string | null;
-  fechaNacimiento?: string | null;
-  creadoEn?: string;
-  actualizadoEn?: string;
-};
+import type { Cliente } from "@/shared/types";
 
 export default function ClientesPage() {
   const router = useRouter();

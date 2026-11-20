@@ -76,10 +76,34 @@ Cada handler valida su entrada con Zod:
 - Nombre: 1–120 caracteres.
 - Dirección: 1–200 caracteres.
 - Indicaciones/notas: máximo 500 caracteres.
-- Fecha: formato `YYYY-MM-DD`.
-- Estados: solo `pendiente | confirmado | entregado | cancelado`.
+- Fecha: formato `YYYY-MM-DD` y fecha real (rechaza `2026-02-30`).
+- Estados destino: solo `confirmado | entregado | cancelado`; `pendiente` no se puede asignar por API.
 - IDs: enteros positivos.
 - Cuerpo JSON limitado a 10 KB (2–5 KB en endpoints sensibles).
+- Rango de reportes: `desde <= hasta`, ambos extremos obligatorios si se envía uno.
+
+## Reglas de negocio
+
+### Transiciones de estado
+
+```
+pendiente ──► confirmado ──► entregado
+    │              │
+    └──────────────┴──────► cancelado
+```
+
+- `entregado` y `cancelado` son finales: no se pueden reabrir.
+- Repetir la misma acción es **idempotente**: no reasigna número ni cambia fechas.
+- Confirmar un pedido pendiente asigna el siguiente número del turno abierto; si no
+  hay turno abierto responde `400`.
+- Una transición inválida responde `409`.
+
+### Zona horaria
+
+- Los reportes agrupan por día según `APP_TIME_ZONE` (por defecto `America/Bogota`).
+- No se usa `toISOString()` para decidir el día: un pedido de las 22:00 en Colombia
+  pertenece a ese día, no al siguiente en UTC.
+- El rango "hoy" va de `00:00:00.000` a `23:59:59.999` locales.
 
 ## Cabeceras
 
@@ -92,6 +116,33 @@ En `next.config.mjs`:
 - `Permissions-Policy` sin cámara/micrófono/geolocalización.
 - `Strict-Transport-Security` en producción.
 
+El `iframe` de OpenStreetMap usa `sandbox="allow-scripts allow-same-origin"` y
+`referrerPolicy="no-referrer"`.
+
+## Dependencias
+
+- **Next.js 15.5.29.** La versión anterior (14.2.35) estaba afectada por una RCE
+  sin autenticación en servidores Windows (CVE-2026-75604) y otras vulnerabilidades
+  críticas. No había parche en la línea 14.x.
+- Hay un `overrides` en `package.json` que fuerza **PostCSS 8.5.33** también dentro
+  del árbol de Next (Next 15.5.29 trae 8.4.31, con avisos de seguridad).
+- `npm run audit:prod` debe devolver **0 vulnerabilidades**.
+- Las vulnerabilidades restantes de `npm audit` son de herramientas de desarrollo
+  (ESLint/TypeScript), no del runtime.
+- No ejecutes `npm audit fix --force` sin revisar: puede saltar a otra major de Next.
+
+## Pruebas
+
+```bash
+npm test          # 29 pruebas unitarias con Vitest
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Cubren: firma/expiración del token, contraseñas débiles, rate limit, validación
+Zod, transiciones de estado y agrupación de reportes por zona horaria.
+
 ## Riesgos residuales (conscientes)
 
 1. **Contraseña compartida.** Quien la tenga puede hacer todo; no hay usuarios ni auditoría por empleado.
@@ -100,7 +151,10 @@ En `next.config.mjs`:
 4. **IP de confianza.** Si no hay proxy, el límite se aplica a una sola clave `local`.
 5. **Sin logs de auditoría.** No se registra quién confirmó/entregó cada domicilio.
 6. **HTTP local.** En la red del restaurante sin HTTPS, la cookie no viaja cifrada.
-7. **Dependencias.** Revisar periódicamente `npm audit`.
+7. **Dependencias.** Revisar periódicamente `npm audit` y actualizar Next/Prisma.
+8. **Sin bloqueo optimista en confirmaciones simultáneas.** Dos clics exactos desde
+   dos dispositivos podrían competir por el número; SQLite serializa las
+   transacciones, pero no hay verificación de versión por fila.
 
 ## Recomendaciones siguientes
 
@@ -108,4 +162,5 @@ En `next.config.mjs`:
 2. Cuentas por empleado (Supabase Auth u otro) y campo `registradoPor`.
 3. HTTPS con Nginx/Caddy si la app sale de la red local.
 4. Mover el rate limit a un almacén compartido si hay varias instancias.
-5. `npm audit` y actualización de Next.js/Prisma.
+5. Migrar a PostgreSQL/Supabase si se necesita multi-instancia o acceso externo.
+6. Añadir pruebas de integración HTTP (hoy las pruebas son unitarias).

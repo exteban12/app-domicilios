@@ -8,7 +8,7 @@ Aplicación web para registrar datos de clientes, gestionar domicilios por turno
 - **Reportes (`/panel/reportes`)**: conteo de domicilios entregados (salidos) por hoy, últimos 7 días, mes o rango de fechas, con desglose por día y por turno. También muestra confirmados pendientes y cancelados.
 
 ## Requisitos
-- Node.js 18+ y npm
+- Node.js 18.18+ (probado con Node 24) y npm
 
 ## Configuración
 1. Instala dependencias:
@@ -19,6 +19,7 @@ Aplicación web para registrar datos de clientes, gestionar domicilios por turno
    - `DATABASE_URL="file:./dev.db"`
    - `PANEL_PASSWORD` contraseña del panel (**obligatoria**)
    - `PANEL_SECRET` secreto aleatorio para firmar la sesión (**obligatorio**, mínimo 16 caracteres; ver `SEGURIDAD.md`)
+   - `APP_TIME_ZONE` zona horaria del restaurante (opcional, por defecto `America/Bogota`)
    - `NEXT_PUBLIC_WHATSAPP_NUMBER` número del restaurante en formato internacional sin `+` (ej. `573001234567`)
 3. Prepara la base de datos:
    ```bash
@@ -43,15 +44,32 @@ Aplicación web para registrar datos de clientes, gestionar domicilios por turno
 
 Si aparece el error `EADDRINUSE` en el puerto 3100, significa que ya hay una instancia corriendo: cierra esa terminal/proceso o usa `iniciar-dev.cmd` para reiniciar automáticamente.
 
+## Pruebas y verificación
+```bash
+npm test          # pruebas unitarias (Vitest)
+npm run typecheck # TypeScript sin emitir
+npm run lint      # ESLint
+npm run build     # build de producción
+npm run audit:prod # vulnerabilidades de dependencias de producción
+```
+La verificación completa recomendada antes de desplegar es:
+```bash
+npm test && npm run typecheck && npm run lint && npm run build && npm run audit:prod
+```
+
 ## Seguridad
 - El panel **falla cerrado**: si faltan `PANEL_PASSWORD` o `PANEL_SECRET`, no permite iniciar sesión.
 - La sesión es una cookie `httpOnly` firmada (HMAC-SHA256) con expiración de 12 horas.
 - Hay rate limit en el login y en los endpoints públicos.
 - Se aplican cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`).
+- Next.js actualizado a **15.5.29** (corrige una RCE crítica que afectaba a Next 14 en Windows).
+- `npm audit --omit=dev` sin vulnerabilidades; hay un `overrides` de PostCSS para el árbol interno de Next.
 - Ver `SEGURIDAD.md` para límites, riesgos residuales y rotación de credenciales.
 
 ## Notas
 - Los datos (clientes, turnos, domicilios) se guardan en SQLite (`dev.db`) y no se reinician al cambiar de turno; solo se reinicia la numeración del turno.
 - El pedido se coordina por WhatsApp; el sistema registra y numera los domicilios en el panel para control y reportes.
 - El conteo de "domicilios salidos" en reportes corresponde a los marcados como **entregado**.
+- Los reportes agrupan por día en la zona horaria del restaurante (`APP_TIME_ZONE`, por defecto `America/Bogota`), no en UTC.
+- Los cambios de estado siguen un flujo estricto: `pendiente → confirmado → entregado`, con `cancelado` permitido desde pendiente/confirmado. Repetir la misma acción es idempotente.
 - Para un entorno multiusuario/integrado con otros sistemas del restaurante, se recomienda migrar a PostgreSQL y compartir la base de clientes vía API.

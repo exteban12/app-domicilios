@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   const { telefono, q, all } = parsed.data;
 
   // Buscar/listar clientes es uso interno del panel.
-  if ((q || all) && !isAuthed()) {
+  if ((q || all) && !(await isAuthed())) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 

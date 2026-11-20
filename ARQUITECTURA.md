@@ -27,23 +27,35 @@ src/
 │
 ├─ backend/
 │  ├─ core/
-│  │  └─ db.ts                  # Cliente Prisma (singleton)
+│  │  ├─ db.ts                  # Cliente Prisma (singleton)
+│  │  ├─ http.ts                # Lectura/validación de cuerpo JSON
+│  │  ├─ rate-limit.ts          # Limitador en memoria
+│  │  ├─ time.ts                # Días/rangos por zona horaria
+│  │  └─ validation.ts          # Helpers de Zod e IDs
 │  └─ modules/
 │     ├─ auth/
 │     │  ├─ auth.service.ts     # Token HMAC, cookie, isAuthed
+│     │  ├─ auth.schemas.ts
 │     │  └─ handlers/           # Adaptadores HTTP (login, logout, me)
 │     ├─ clientes/
 │     │  ├─ clientes.service.ts # Consultas y transacción de alta
+│     │  ├─ clientes.schemas.ts
 │     │  └─ handlers/clientes.ts
 │     ├─ domicilios/
 │     │  ├─ domicilios.service.ts
+│     │  ├─ domicilios.rules.ts # Transiciones de estado permitidas
+│     │  ├─ domicilios.schemas.ts
 │     │  └─ handlers/{domicilios,domicilio}.ts
 │     ├─ turnos/
 │     │  ├─ turnos.service.ts
 │     │  └─ handlers/{turnos,cerrar-turno}.ts
 │     └─ reportes/
 │        ├─ reportes.service.ts
+│        ├─ reportes.schemas.ts
 │        └─ handlers/reportes.ts
+│
+├─ shared/
+│  └─ types.ts                  # Contratos JSON (Cliente, Domicilio, Reporte…)
 │
 └─ frontend/
    ├─ lib/format.ts             # Utilidades de presentación
@@ -53,6 +65,8 @@ src/
       ├─ panel/{PanelPage,LoginPage}.tsx
       ├─ clientes/ClientesPage.tsx
       └─ reportes/ReportesPage.tsx
+
+tests/                          # Pruebas unitarias (Vitest)
 ```
 
 ## Reglas de dependencia
@@ -66,6 +80,13 @@ src/
 5. Un módulo de backend no importa handlers de otro módulo. Si necesita lógica
    compartida, se expone desde el `.service.ts` correspondiente.
 6. Los `route.ts` y `page.tsx` no contienen lógica: solo importan y exportan.
+7. `shared/` contiene **solo tipos y constantes del contrato JSON**. Lo pueden
+   importar `backend/` y `frontend/`, pero nunca debe importar Prisma, `next/*`
+   ni código de ninguno de los dos lados.
+8. Las reglas de negocio puras (por ejemplo, transiciones de estado) viven en
+   `*.rules.ts` y no tocan la base de datos, para poder probarlas aisladas.
+9. Las fechas de reportes se calculan con `backend/core/time.ts` y
+   `APP_TIME_ZONE`; nunca con `toISOString()` para decidir el día.
 
 ## Flujo de una petición
 
@@ -88,6 +109,9 @@ page.tsx (frontend) --fetch--> app/api/.../route.ts --importa--> backend/.../han
 - **Lógica de negocio nueva**: en el `*.service.ts` del módulo, nunca en el handler.
 - **Utilidad de UI**: `frontend/lib/`.
 - **Acceso a datos compartido**: `backend/core/`.
+- **Tipo del contrato JSON**: `shared/types.ts` (sin lógica ni imports de servidor).
+- **Regla de negocio pura**: `<modulo>.rules.ts` + prueba en `tests/`.
+- **Prueba**: `tests/<area>.test.ts`; se ejecuta con `npm test`.
 
 > `src/app` no se puede mover ni renombrar: Next.js exige ahí `page.tsx`,
 > `layout.tsx` y `route.ts`. Es el “esqueleto” de rutas, no el código de la app.

@@ -2,21 +2,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-type Dia = { fecha: string; total: number };
-type TurnoRep = { turnoId: number; nombre?: string | null; inicioEn: string; total: number };
-type ReporteData = {
-  totals: { entregados: number; confirmadosPendientes: number; cancelados: number };
-  dias: Dia[];
-  porTurno: TurnoRep[];
-};
+import type { Reporte, ReporteDia, ReporteTurno } from "@/shared/types";
 
 export default function ReportesPage() {
   const router = useRouter();
   const [period, setPeriod] = useState("today");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [data, setData] = useState<ReporteData | null>(null);
+  const [data, setData] = useState<Reporte | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function load(p = period, f = from, t = to) {
@@ -87,7 +80,7 @@ export default function ReportesPage() {
               <div className="bg-panel border border-border rounded-xl p-4">
                 <h2 className="font-semibold text-accent mb-2">Por día (entregados)</h2>
                 <div className="space-y-2">
-                  {(data.dias || []).map((d: Dia) => (
+                  {(data.dias || []).map((d: ReporteDia) => (
                     <div key={d.fecha} className="flex justify-between border-b border-border/50 pb-1"><span>{d.fecha}</span><span className="text-accent font-semibold">{d.total}</span></div>
                   ))}
                   {(!data.dias || data.dias.length === 0) && <div className="text-neutral-500 text-sm">Sin entregas en este periodo.</div>}
@@ -96,7 +89,7 @@ export default function ReportesPage() {
               <div className="bg-panel border border-border rounded-xl p-4">
                 <h2 className="font-semibold text-accent mb-2">Por turno (entregados)</h2>
                 <div className="space-y-2">
-                  {(data.porTurno || []).map((t: TurnoRep) => (
+                  {(data.porTurno || []).map((t: ReporteTurno) => (
                     <div key={t.turnoId} className="flex justify-between border-b border-border/50 pb-1">
                       <span>Turno #{t.turnoId} <span className="text-xs text-neutral-500">{new Date(t.inicioEn).toLocaleString()}</span></span>
                       <span className="text-accent font-semibold">{t.total}</span>

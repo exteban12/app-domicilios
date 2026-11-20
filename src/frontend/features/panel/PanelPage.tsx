@@ -1,14 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-type Cliente = { id: number; nombre: string; telefono: string; direccion: string; indicaciones?: string | null };
-type Turno = { id: number; estado: string; ultimoNumero: number; inicioEn: string; finEn?: string | null };
-type Domicilio = { id: number; numeroTurno: number | null; estado: string; notaPedido?: string | null; confirmadoEn?: string | null; entregadoEn?: string | null; creadoEn?: string; cliente: Cliente };
+import type { Cliente, Domicilio, EstadoDomicilio, Turno } from "@/shared/types";
 
 export default function PanelPage() {
   const router = useRouter();
+  const refreshing = useRef(false);
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [turno, setTurno] = useState<Turno | null>(null);
   const [domicilios, setDomicilios] = useState<Domicilio[]>([]);
@@ -31,22 +29,32 @@ export default function PanelPage() {
     if (r.status === 401) { router.push("/panel/login"); return; }
     const d = await r.json();
     setTurno(d.abierto || null);
-    if (d.abierto) loadDomicilios(d.abierto.id);
+    if (d.abierto) await loadDomicilios(d.abierto.id);
     else setDomicilios([]);
   }
   async function loadDomicilios(turnoId: number) {
     const r = await fetch(`/api/domicilios?turnoId=${turnoId}`);
+    if (r.status === 401) { router.push("/panel/login"); return; }
     const d = await r.json();
     setDomicilios(d.domicilios || []);
   }
   async function loadPendientes() {
     const r = await fetch(`/api/domicilios?pendientes=1`);
+    if (r.status === 401) { router.push("/panel/login"); return; }
     const d = await r.json();
     setPendientes(d.domicilios || []);
   }
   async function refreshAll() {
-    await loadTurno();
-    await loadPendientes();
+    // Evita que el polling de 5 s se solape con una carga lenta o con una
+    // acción del usuario y lleguen respuestas viejas fuera de orden.
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      await loadTurno();
+      await loadPendientes();
+    } finally {
+      refreshing.current = false;
+    }
   }
   useEffect(() => {
     let active = true;
@@ -58,7 +66,8 @@ export default function PanelPage() {
       await refreshAll();
       if (!active) return;
       interval = setInterval(() => {
-        refreshAll();
+        // No refrescar con la pestaña en segundo plano (ahorra peticiones).
+        if (document.visibilityState === "visible") refreshAll();
       }, 5000);
     }
 
@@ -98,7 +107,7 @@ export default function PanelPage() {
     await refreshAll();
     setMsg(`Domicilio #${d.domicilio.numeroTurno} registrado y confirmado`);
   }
-  async function marcar(id: number, estado: string) {
+  async function marcar(id: number, estado: EstadoDomicilio) {
     setMsg(null);
     const r = await fetch(`/api/domicilios/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado }) });
     const d = await r.json();

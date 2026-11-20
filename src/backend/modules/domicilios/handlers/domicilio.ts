@@ -5,10 +5,14 @@ import { isAuthed } from "@/backend/modules/auth/auth.service";
 import { cambiarEstadoDomicilioSchema } from "@/backend/modules/domicilios/domicilios.schemas";
 import { cambiarEstadoDomicilio } from "@/backend/modules/domicilios/domicilios.service";
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  if (!isAuthed()) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+export async function PATCH(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  if (!(await isAuthed())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
-  const idParsed = idParam.safeParse(params.id);
+  const { id } = await params;
+  const idParsed = idParam.safeParse(id);
   if (!idParsed.success) {
     return NextResponse.json({ error: "Domicilio inválido" }, { status: 400 });
   }
@@ -30,6 +34,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     }
     if (e instanceof Error && e.message === "NO_ENCONTRADO") {
       return NextResponse.json({ error: "Domicilio no encontrado" }, { status: 404 });
+    }
+    if (e instanceof Error && e.message === "TRANSICION_INVALIDA") {
+      return NextResponse.json(
+        { error: "Ese cambio de estado no está permitido" },
+        { status: 409 },
+      );
     }
     return NextResponse.json({ error: "No se pudo actualizar" }, { status: 500 });
   }

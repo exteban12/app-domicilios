@@ -72,8 +72,10 @@ export function verifyToken(token?: string | null) {
   }
 }
 
-export function isAuthed() {
-  const token = cookies().get(COOKIE)?.value;
+export async function isAuthed() {
+  // En Next 15 `cookies()` es asíncrono (API de request dinámica).
+  const store = await cookies();
+  const token = store.get(COOKIE)?.value;
   return verifyToken(token);
 }
 

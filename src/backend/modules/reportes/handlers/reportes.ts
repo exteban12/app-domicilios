@@ -5,7 +5,7 @@ import { reporteQuerySchema } from "@/backend/modules/reportes/reportes.schemas"
 import { generarReporte } from "@/backend/modules/reportes/reportes.service";
 
 export async function GET(req: Request) {
-  if (!isAuthed()) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!(await isAuthed())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
   const parsed = reporteQuerySchema.safeParse({
@@ -18,11 +18,17 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: firstError(parsed.error) }, { status: 400 });
   }
 
-  const reporte = await generarReporte(
-    parsed.data.period || "today",
-    parsed.data.from || null,
-    parsed.data.to || null,
-  );
-
-  return NextResponse.json(reporte);
+  try {
+    const reporte = await generarReporte(
+      parsed.data.period || "today",
+      parsed.data.from || null,
+      parsed.data.to || null,
+    );
+    return NextResponse.json(reporte);
+  } catch (e: unknown) {
+    if (e instanceof Error && e.message === "RANGO_INVALIDO") {
+      return NextResponse.json({ error: "Rango de fechas inválido" }, { status: 400 });
+    }
+    return NextResponse.json({ error: "No se pudo generar el reporte" }, { status: 500 });
+  }
 }

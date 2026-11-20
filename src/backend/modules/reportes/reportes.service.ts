@@ -1,35 +1,40 @@
 import { prisma } from "@/backend/core/db";
-
-function startOfDay(d: Date) {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-
-function endOfDay(d: Date) {
-  const x = new Date(d);
-  x.setHours(23, 59, 59, 999);
-  return x;
-}
+import {
+  APP_TIME_ZONE,
+  dateOnlyRange,
+  endOfDay,
+  formatDateKey,
+  startOfDay,
+  startOfDayOffset,
+  startOfMonth,
+} from "@/backend/core/time";
 
 export async function generarReporte(
   period: string,
   fromParam: string | null,
   toParam: string | null,
 ) {
-  let from: Date;
-  let to: Date = endOfDay(new Date());
   const now = new Date();
+  let from: Date;
+  let to: Date;
 
   if (fromParam && toParam) {
-    from = startOfDay(new Date(fromParam));
-    to = endOfDay(new Date(toParam));
+    const desde = dateOnlyRange(fromParam);
+    const hasta = dateOnlyRange(toParam);
+    if (!desde || !hasta || desde.from > hasta.from) {
+      throw new Error("RANGO_INVALIDO");
+    }
+    from = desde.from;
+    to = hasta.to;
   } else if (period === "week") {
-    from = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+    from = startOfDayOffset(now, -6);
+    to = endOfDay(now);
   } else if (period === "month") {
-    from = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1));
+    from = startOfMonth(now);
+    to = endOfDay(now);
   } else {
     from = startOfDay(now);
+    to = endOfDay(now);
   }
 
   const whereBase = { confirmadoEn: { gte: from, lte: to } };
@@ -39,11 +44,16 @@ export async function generarReporte(
     select: { id: true, entregadoEn: true, turnoId: true },
   });
   const confirmados = await prisma.domicilio.count({ where: { ...whereBase, estado: "confirmado" } });
-  const cancelados = await prisma.domicilio.count({ where: { ...whereBase, estado: "cancelado" } });
+  // Un pedido pendiente puede rechazarse sin pasar por "confirmado"; su fecha
+  // válida es la de creación, no confirmadoEn (que sería null).
+  const cancelados = await prisma.domicilio.count({
+    where: { creadoEn: { gte: from, lte: to }, estado: "cancelado" },
+  });
 
   const porDia: Record<string, number> = {};
   for (const d of entregados) {
-    const key = (d.entregadoEn || new Date()).toISOString().slice(0, 10);
+    // Clave en la zona del restaurante, no en UTC (evita el desfase nocturno).
+    const key = formatDateKey(d.entregadoEn || new Date());
     porDia[key] = (porDia[key] || 0) + 1;
   }
   const dias = Object.entries(porDia)
@@ -67,6 +77,7 @@ export async function generarReporte(
   return {
     from,
     to,
+    timeZone: APP_TIME_ZONE,
     totals: { entregados: entregados.length, confirmadosPendientes: confirmados, cancelados },
     porDia,
     dias,

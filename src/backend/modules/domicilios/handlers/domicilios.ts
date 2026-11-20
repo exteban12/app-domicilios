@@ -10,7 +10,7 @@ import {
 } from "@/backend/modules/domicilios/domicilios.service";
 
 export async function GET(req: Request) {
-  if (!isAuthed()) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!(await isAuthed())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
 
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!isAuthed()) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!(await isAuthed())) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const body = await parseJsonBody(req, 5_000);
   if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status });
