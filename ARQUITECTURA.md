@@ -82,9 +82,9 @@ tests/                          # Pruebas unitarias (Vitest)
 5. Un módulo de backend no importa handlers de otro módulo. Si necesita lógica
    compartida, se expone desde el `.service.ts` correspondiente.
 6. Los `route.ts` y `page.tsx` no contienen lógica: solo importan y exportan.
-7. `shared/` contiene **solo tipos y constantes del contrato JSON**. Lo pueden
-   importar `backend/` y `frontend/`, pero nunca debe importar Prisma, `next/*`
-   ni código de ninguno de los dos lados.
+7. `shared/` contiene **tipos, constantes y lógica pura compartida** (menú,
+   tarifas de domicilio, recibo). Lo pueden importar `backend/` y `frontend/`,
+   pero nunca debe importar Prisma, `next/*` ni código de ninguno de los dos lados.
 8. Las reglas de negocio puras (por ejemplo, transiciones de estado) viven en
    `*.rules.ts` y no tocan la base de datos, para poder probarlas aisladas.
 9. Las fechas de reportes se calculan con `backend/core/time.ts` y

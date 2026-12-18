@@ -79,7 +79,7 @@ La impresión se envía por red directamente desde el servidor de la app (TCP al
 La configuración se guarda en la tabla `ImpresoraConfig` (registro único). El recibo (texto y HTML) se genera en `src/shared/recibo.ts` e incluye el logo de LA MORDIDA en la parte superior:
 
 - **POS térmica**: el logo se envía como imagen raster ESC/POS (`GS v 0`) centrada según el ancho de papel. El mapa de bits está en `src/backend/modules/impresion/logo-raster.ts` (576 puntos para 80 mm, 384 para 58 mm).
-- **Navegador**: el recibo HTML lleva el logo incrustado (`src/shared/recibo-logo-data.ts`), generado desde `public/recibo-logo.png`, y se imprime solo el recibo (la barra con el botón no sale en papel).
+- **Navegador**: el recibo HTML lleva el logo incrustado (`src/shared/recibo-logo-data.ts`) y se imprime solo el recibo (la barra con el botón no sale en papel).
 
 El recibo muestra subtotal de productos, costo del domicilio con el barrio detectado, total a pagar y, al final, los avisos: "La propina es 100% voluntaria · Ley 1935 de 2018." y "Esto no es una factura electrónica, solo un comprobante de pago.".
 
