@@ -1,11 +1,14 @@
 import { prisma } from "@/backend/core/db";
+import { APP_TIME_ZONE } from "@/backend/core/time";
 import { puedeTransicionar } from "@/backend/modules/domicilios/domicilios.rules";
+import { clientePublicoSelect } from "@/backend/modules/clientes/cliente-select";
+import { calcularCostoDomicilio } from "@/shared/domicilio-tarifas";
 import type { EstadoDomicilio } from "@/shared/types";
 
 export function listDomiciliosPendientes() {
   return prisma.domicilio.findMany({
     where: { estado: "pendiente" },
-    include: { cliente: true },
+    include: { cliente: { select: clientePublicoSelect }, items: true },
     orderBy: { creadoEn: "desc" },
   });
 }
@@ -13,7 +16,7 @@ export function listDomiciliosPendientes() {
 export function listDomiciliosPorTurno(turnoId: number) {
   return prisma.domicilio.findMany({
     where: { turnoId, estado: { not: "pendiente" } },
-    include: { cliente: true },
+    include: { cliente: { select: clientePublicoSelect }, items: true },
     orderBy: [{ numeroTurno: "asc" }, { creadoEn: "asc" }],
   });
 }
@@ -31,6 +34,17 @@ export function crearDomicilioConfirmado(input: NuevoDomicilioInput) {
     const turno = await tx.turno.findUnique({ where: { id: turnoId } });
     if (!turno || turno.estado !== "abierto") throw new Error("TURNO_CERRADO");
 
+    const cliente = await tx.cliente.findUnique({ where: { id: clienteId } });
+    if (!cliente) throw new Error("CLIENTE_NO_ENCONTRADO");
+
+    const fecha = new Date();
+    const costo = calcularCostoDomicilio({
+      direccion: cliente.direccion,
+      indicaciones: cliente.indicaciones,
+      fecha,
+      timeZone: APP_TIME_ZONE,
+    });
+
     const updated = await tx.turno.update({
       where: { id: turnoId },
       data: { ultimoNumero: { increment: 1 } },
@@ -42,10 +56,15 @@ export function crearDomicilioConfirmado(input: NuevoDomicilioInput) {
         turnoId,
         numeroTurno: updated.ultimoNumero,
         notaPedido,
+        direccionEntrega: cliente.direccion,
+        indicacionesEntrega: cliente.indicaciones,
+        barrioEntrega: costo.barrio,
+        costoDomicilio: costo.tarifa,
+        total: costo.tarifa,
         estado: "confirmado",
-        confirmadoEn: new Date(),
+        confirmadoEn: fecha,
       },
-      include: { cliente: true },
+      include: { cliente: { select: clientePublicoSelect }, items: true },
     });
   });
 }
@@ -60,7 +79,7 @@ export function cambiarEstadoDomicilio(id: number, estado: EstadoDomicilio) {
     // Idempotente: repetir la misma acción (doble clic, reintento de red) no
     // debe reasignar número ni mover fechas.
     if (estadoActual === estado) {
-      return tx.domicilio.findUniqueOrThrow({ where: { id }, include: { cliente: true } });
+      return tx.domicilio.findUniqueOrThrow({ where: { id }, include: { cliente: { select: clientePublicoSelect }, items: true } });
     }
 
     if (!puedeTransicionar(estadoActual, estado)) {
@@ -79,6 +98,31 @@ export function cambiarEstadoDomicilio(id: number, estado: EstadoDomicilio) {
         data: { ultimoNumero: { increment: 1 } },
       });
 
+      // Pedidos creados antes de calcular el domicilio automáticamente:
+      // al confirmarlos se agrega la tarifa del barrio una sola vez.
+      let cobroDomicilio: {
+        direccionEntrega?: string | null;
+        indicacionesEntrega?: string | null;
+        barrioEntrega?: string | null;
+        costoDomicilio?: number;
+        total?: number;
+      } = {};
+      if (actual.costoDomicilio === 0) {
+        const cliente = await tx.cliente.findUnique({ where: { id: actual.clienteId } });
+        const costo = calcularCostoDomicilio({
+          direccion: actual.direccionEntrega ?? cliente?.direccion,
+          indicaciones: actual.indicacionesEntrega ?? cliente?.indicaciones,
+          timeZone: APP_TIME_ZONE,
+        });
+        cobroDomicilio = {
+          direccionEntrega: actual.direccionEntrega ?? cliente?.direccion ?? null,
+          indicacionesEntrega: actual.indicacionesEntrega ?? cliente?.indicaciones ?? null,
+          barrioEntrega: actual.barrioEntrega ?? costo.barrio,
+          costoDomicilio: costo.tarifa,
+          total: actual.total + costo.tarifa,
+        };
+      }
+
       return tx.domicilio.update({
         where: { id },
         data: {
@@ -86,8 +130,9 @@ export function cambiarEstadoDomicilio(id: number, estado: EstadoDomicilio) {
           turnoId: turno.id,
           numeroTurno: updated.ultimoNumero,
           confirmadoEn: actual.confirmadoEn || new Date(),
+          ...cobroDomicilio,
         },
-        include: { cliente: true },
+        include: { cliente: { select: clientePublicoSelect }, items: true },
       });
     }
 
@@ -97,7 +142,7 @@ export function cambiarEstadoDomicilio(id: number, estado: EstadoDomicilio) {
         estado,
         entregadoEn: estado === "entregado" ? new Date() : null,
       },
-      include: { cliente: true },
+      include: { cliente: { select: clientePublicoSelect }, items: true },
     });
   });
 }

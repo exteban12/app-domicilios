@@ -18,6 +18,3 @@ export function puedeTransicionar(actual: EstadoDomicilio, siguiente: EstadoDomi
   return actual === siguiente || TRANSICIONES[actual].includes(siguiente);
 }
 
-export function esEstadoDomicilio(value: string): value is EstadoDomicilio {
-  return value in TRANSICIONES;
-}

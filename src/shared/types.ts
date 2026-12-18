@@ -24,6 +24,16 @@ export type Turno = {
   finEn?: string | null;
 };
 
+export type DomicilioItem = {
+  id?: number;
+  nombre: string;
+  categoria?: string | null;
+  precio: number;
+  cantidad: number;
+  guarniciones?: string | null;
+  notas?: string | null;
+};
+
 export type Domicilio = {
   id: number;
   clienteId: number;
@@ -31,10 +41,17 @@ export type Domicilio = {
   numeroTurno: number | null;
   estado: EstadoDomicilio;
   notaPedido?: string | null;
+  especificaciones?: string | null;
+  direccionEntrega?: string | null;
+  indicacionesEntrega?: string | null;
+  barrioEntrega?: string | null;
+  costoDomicilio?: number;
+  total?: number;
   confirmadoEn?: string | null;
   entregadoEn?: string | null;
   creadoEn?: string;
   cliente: Cliente;
+  items?: DomicilioItem[];
 };
 
 export type ReporteDia = { fecha: string; total: number };
@@ -62,4 +79,3 @@ export type Reporte = {
   porTurno: ReporteTurno[];
 };
 
-export type ApiError = { error: string };

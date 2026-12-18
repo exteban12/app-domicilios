@@ -4,7 +4,7 @@ import crypto from "crypto";
 const COOKIE = "panel_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
 const MIN_SECRET_LENGTH = 16;
-const MIN_PASSWORD_LENGTH = 8;
+const MIN_PASSWORD_LENGTH = 6;
 const WEAK_PASSWORDS = new Set([
   "admin123",
   "password",

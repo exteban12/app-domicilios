@@ -13,7 +13,13 @@
 
 body {
   color: var(--foreground);
-  background: var(--background);
+  background-color: var(--background);
+  background-image: linear-gradient(rgba(8, 8, 8, 0.84), rgba(8, 8, 8, 0.94)),
+    url("/fondo-local.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -25,4 +31,200 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* ===== Carta estilo cartel / menú impreso ===== */
+
+.font-poster {
+  font-family: "Arial Black", "Arial Bold", "Segoe UI Black", Impact, Haettenschweiler, sans-serif;
+  font-weight: 900;
+}
+
+.marco-carta {
+  position: relative;
+  border: 2px solid rgba(234, 179, 8, 0.9);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(6, 6, 6, 0.82), rgba(6, 6, 6, 0.92));
+  box-shadow:
+    inset 0 0 0 1px rgba(234, 179, 8, 0.22),
+    0 30px 80px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(1px);
+}
+
+.marco-carta::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: 0;
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* Lámparas colgantes */
+.menu-lamps {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 5;
+  height: 210px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lamp {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lamp .cord {
+  display: block;
+  width: 2px;
+  background: linear-gradient(180deg, #050505, #3a3a3a);
+}
+
+.lamp .shade {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 28px;
+  border-radius: 50% 50% 10px 10px / 95% 95% 12px 12px;
+  background: radial-gradient(ellipse at 50% 120%, #4a4a4a 0%, #1b1b1b 45%, #050505 80%);
+  box-shadow:
+    0 12px 22px rgba(0, 0, 0, 0.75),
+    inset 0 -3px 0 rgba(250, 204, 21, 0.22);
+}
+
+.lamp .shade::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: #ffe38a;
+  box-shadow:
+    0 0 18px 7px rgba(250, 204, 21, 0.55),
+    0 0 70px 34px rgba(250, 204, 21, 0.16);
+}
+
+.lamp-1 {
+  left: 7%;
+}
+.lamp-1 .cord {
+  height: 74px;
+}
+
+.lamp-2 {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.lamp-2 .cord {
+  height: 44px;
+}
+
+.lamp-3 {
+  right: 7%;
+}
+.lamp-3 .cord {
+  height: 74px;
+}
+
+@media (max-width: 640px) {
+  .menu-lamps {
+    height: 170px;
+  }
+  .lamp .shade {
+    width: 48px;
+    height: 21px;
+  }
+  .lamp .cord {
+    width: 1.5px;
+  }
+  .lamp-1 {
+    left: 4%;
+  }
+  .lamp-1 .cord {
+    height: 54px;
+  }
+  .lamp-2 .cord {
+    height: 32px;
+  }
+  .lamp-3 {
+    right: 4%;
+  }
+  .lamp-3 .cord {
+    height: 54px;
+  }
+}
+
+/* Botón tipo ticket con borde troquelado */
+.ticket-btn {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0.95rem 2.4rem;
+  border-radius: 10px 0 0 10px;
+  background: linear-gradient(180deg, #f8d02b 0%, #eab308 100%);
+  color: #0a0a0a;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    0 8px 0 rgba(0, 0, 0, 0.35),
+    0 14px 30px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease, filter 0.15s ease;
+  -webkit-mask-image: radial-gradient(circle 5px at 100% 50%, transparent 98%, #000 100%);
+  -webkit-mask-size: 100% 18px;
+  -webkit-mask-repeat: repeat-y;
+  mask-image: radial-gradient(circle 5px at 100% 50%, transparent 98%, #000 100%);
+  mask-size: 100% 18px;
+  mask-repeat: repeat-y;
+}
+
+.ticket-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.ticket-btn:active {
+  transform: translateY(1px);
+}
+
+@media (min-width: 640px) {
+  .ticket-btn {
+    padding: 1.05rem 2.5rem;
+    font-size: 1rem;
+    letter-spacing: 0.12em;
+  }
+}
+
+/* Marca de agua de la sección abierta */
+.watermark-m {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.watermark-m span {
+  display: block;
+  font-family: "Arial Black", "Segoe UI Black", Impact, sans-serif;
+  font-weight: 900;
+  font-size: clamp(18rem, 60vw, 32rem);
+  line-height: 0.75;
+  color: rgba(234, 179, 8, 0.05);
+  transform: rotate(-8deg);
+  user-select: none;
 }

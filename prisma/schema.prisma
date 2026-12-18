@@ -14,6 +14,7 @@ model Cliente {
   direccion       String
   indicaciones    String?
   fechaNacimiento DateTime?
+  passwordHash    String?
   creadoEn        DateTime    @default(now())
   actualizadoEn   DateTime    @updatedAt
   domicilios      Domicilio[]
@@ -31,19 +32,50 @@ model Turno {
 }
 
 model Domicilio {
-  id           Int       @id @default(autoincrement())
-  clienteId    Int
-  turnoId      Int?
-  numeroTurno  Int?
-  notaPedido   String?
-  estado       String    @default("pendiente") // pendiente | confirmado | entregado | cancelado
-  confirmadoEn DateTime?
-  entregadoEn  DateTime?
-  creadoEn     DateTime  @default(now())
-  cliente      Cliente   @relation(fields: [clienteId], references: [id])
-  turno        Turno?    @relation(fields: [turnoId], references: [id])
+  id                  Int             @id @default(autoincrement())
+  clienteId           Int
+  turnoId             Int?
+  numeroTurno         Int?
+  notaPedido          String?
+  especificaciones    String?
+  direccionEntrega    String?
+  indicacionesEntrega String?
+  barrioEntrega       String?
+  costoDomicilio      Int             @default(0)
+  total               Int             @default(0) // total a pagar: productos + domicilio
+  estado              String          @default("pendiente") // pendiente | confirmado | entregado | cancelado
+  confirmadoEn        DateTime?
+  entregadoEn         DateTime?
+  creadoEn            DateTime        @default(now())
+  cliente             Cliente         @relation(fields: [clienteId], references: [id])
+  turno               Turno?          @relation(fields: [turnoId], references: [id])
+  items               DomicilioItem[]
 
   @@index([turnoId])
   @@index([clienteId])
   @@index([estado, entregadoEn])
+}
+
+model DomicilioItem {
+  id           Int       @id @default(autoincrement())
+  domicilioId  Int
+  nombre       String
+  categoria    String?
+  precio       Int
+  cantidad     Int
+  guarniciones String?
+  notas        String?
+  domicilio    Domicilio @relation(fields: [domicilioId], references: [id], onDelete: Cascade)
+
+  @@index([domicilioId])
+}
+
+model ImpresoraConfig {
+  id             Int      @id @default(1)
+  nombreNegocio  String   @default("LA MORDIDA")
+  host           String?
+  puerto         Int      @default(9100)
+  habilitada     Boolean  @default(false)
+  anchoPapel     Int      @default(80) // 58 | 80 (mm)
+  actualizadoEn  DateTime @updatedAt
 }

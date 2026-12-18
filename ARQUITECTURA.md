@@ -10,17 +10,25 @@ src/
 ├─ app/                         # Capa de enrutamiento de Next (delgada)
 │  ├─ layout.tsx                # Layout raíz, fuentes, tema
 │  ├─ page.tsx                  # /            -> frontend/features/home
+│  ├─ menu/page.tsx             # /menu        -> frontend/features/menu
 │  ├─ registro/page.tsx         # /registro    -> frontend/features/registro
+│  ├─ ingresar/page.tsx         # /ingresar    -> frontend/features/auth
 │  ├─ panel/
 │  │  ├─ page.tsx               # /panel       -> frontend/features/panel
 │  │  ├─ login/page.tsx         # /panel/login -> frontend/features/panel
 │  │  ├─ clientes/page.tsx      # -> frontend/features/clientes
-│  │  └─ reportes/page.tsx      # -> frontend/features/reportes
+│  │  ├─ reportes/page.tsx      # -> frontend/features/reportes
+│  │  └─ impresora/page.tsx     # -> frontend/features/panel
 │  └─ api/
 │     ├─ auth/{login,logout,me}/route.ts
+│     ├─ cliente/{login,logout,me,registro}/route.ts
+│     ├─ cliente/pedidos/route.ts
 │     ├─ clientes/route.ts
 │     ├─ domicilios/route.ts
 │     ├─ domicilios/[id]/route.ts
+│     ├─ domicilios/[id]/imprimir/route.ts
+│     ├─ impresora/route.ts
+│     ├─ impresora/probar/route.ts
 │     ├─ turnos/route.ts
 │     ├─ turnos/[id]/cerrar/route.ts
 │     └─ reportes/route.ts      # Todos delegan en backend/modules
@@ -33,36 +41,30 @@ src/
 │  │  ├─ time.ts                # Días/rangos por zona horaria
 │  │  └─ validation.ts          # Helpers de Zod e IDs
 │  └─ modules/
-│     ├─ auth/
-│     │  ├─ auth.service.ts     # Token HMAC, cookie, isAuthed
-│     │  ├─ auth.schemas.ts
-│     │  └─ handlers/           # Adaptadores HTTP (login, logout, me)
-│     ├─ clientes/
-│     │  ├─ clientes.service.ts # Consultas y transacción de alta
-│     │  ├─ clientes.schemas.ts
-│     │  └─ handlers/clientes.ts
-│     ├─ domicilios/
-│     │  ├─ domicilios.service.ts
-│     │  ├─ domicilios.rules.ts # Transiciones de estado permitidas
-│     │  ├─ domicilios.schemas.ts
-│     │  └─ handlers/{domicilios,domicilio}.ts
-│     ├─ turnos/
-│     │  ├─ turnos.service.ts
-│     │  └─ handlers/{turnos,cerrar-turno}.ts
-│     └─ reportes/
-│        ├─ reportes.service.ts
-│        ├─ reportes.schemas.ts
-│        └─ handlers/reportes.ts
+│     ├─ auth/                  # Sesión del panel
+│     ├─ cliente-auth/          # Registro, login y sesión del cliente
+│     ├─ cliente-pedidos/       # Pedidos enviados desde la carta
+│     ├─ clientes/              # Búsqueda y consulta de clientes
+│     ├─ domicilios/            # Domicilios y transiciones de estado
+│     ├─ impresion/             # Configuración POS y recibos
+│     ├─ turnos/                # Apertura/cierre y numeración
+│     └─ reportes/              # Conteos por día y turno
 │
 ├─ shared/
-│  └─ types.ts                  # Contratos JSON (Cliente, Domicilio, Reporte…)
+│  ├─ types.ts                  # Contratos JSON (Cliente, Domicilio, Reporte…)
+│  ├─ menu.ts                   # Carta y precios
+│  ├─ domicilio-tarifas.ts      # Barrios y costo de domicilio
+│  └─ recibo.ts                 # Recibo en texto y HTML
 │
 └─ frontend/
+   ├─ components/PublicHeader.tsx
    ├─ lib/format.ts             # Utilidades de presentación
    └─ features/
       ├─ home/HomePage.tsx
+      ├─ menu/MenuPage.tsx
+      ├─ auth/IngresarPage.tsx
       ├─ registro/RegistroPage.tsx
-      ├─ panel/{PanelPage,LoginPage}.tsx
+      ├─ panel/{PanelPage,LoginPage,ImpresoraPage}.tsx
       ├─ clientes/ClientesPage.tsx
       └─ reportes/ReportesPage.tsx
 

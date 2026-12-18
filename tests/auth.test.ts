@@ -65,6 +65,9 @@ describe("auth.service", () => {
     process.env.PANEL_PASSWORD = "corta";
     expect(isAuthConfigured()).toBe(false);
 
+    process.env.PANEL_PASSWORD = "ab12cd";
+    expect(isAuthConfigured()).toBe(true);
+
     process.env.PANEL_PASSWORD = PASSWORD;
     expect(isAuthConfigured()).toBe(true);
   });

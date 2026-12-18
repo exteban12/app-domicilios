@@ -9,7 +9,7 @@ PANEL_PASSWORD="una-contrasena-larga-y-unica"
 PANEL_SECRET="un-secreto-aleatorio-de-al-menos-32-caracteres"
 ```
 
-- `PANEL_PASSWORD`: contraseña compartida del panel (mínimo 8 caracteres; se rechazan valores débiles como `admin123`).
+- `PANEL_PASSWORD`: contraseña compartida del panel (mínimo 6 caracteres; se rechazan valores débiles como `admin123`). Se recomienda una contraseña más larga y única.
 - `PANEL_SECRET`: clave para firmar la cookie de sesión. **No** debe ser igual a la contraseña.
 
 Generar un secreto (PowerShell):
@@ -46,8 +46,9 @@ Implementado en memoria (válido para un solo proceso Next.js):
 | Endpoint | Límite |
 |---|---|
 | `POST /api/auth/login` | 5 intentos / minuto por IP |
-| `GET /api/clientes?telefono=` | 30 / minuto por IP |
-| `POST /api/clientes` | 10 / minuto por IP y 3 / 10 min por teléfono |
+| `POST /api/cliente/login` | 10 intentos / minuto por IP |
+| `POST /api/cliente/registro` | 10 / minuto por IP y 5 / 10 min por teléfono |
+| `POST /api/cliente/pedidos` | 10 / 10 min por cliente + IP |
 
 Si despliegas varias instancias o serverless, mueve el limitador a Redis/Upstash.
 
@@ -59,13 +60,13 @@ comparten la clave `local`.
 
 | Endpoint | Acceso |
 |---|---|
-| `GET /api/clientes?telefono=...` | Público (registro), con rate limit |
-| `POST /api/clientes` | Público (registro), con rate limit |
-| `GET /api/clientes?q=...` | **Requiere sesión** |
-| `GET /api/clientes?all=1` | **Requiere sesión** |
-| `/api/domicilios*` | **Requiere sesión** |
-| `/api/turnos*` | **Requiere sesión** |
-| `/api/reportes` | **Requiere sesión** |
+| `GET /api/clientes?telefono=...`, `?q=...`, `?all=1` | **Requiere sesión del panel** |
+| `/api/domicilios*` | **Requiere sesión del panel** |
+| `/api/turnos*` | **Requiere sesión del panel** |
+| `/api/reportes`, `/api/impresora*` | **Requiere sesión del panel** |
+| `POST /api/cliente/registro`, `POST /api/cliente/login` | Público, con rate limit |
+| `/api/cliente/me`, `/api/cliente/pedidos`, `/api/cliente/logout` | Requiere sesión de cliente |
+| `POST /api/auth/login` | Público, con rate limit |
 | `/api/auth/me`, `/api/auth/logout` | Público (no exponen datos) |
 
 ## Validación
@@ -76,7 +77,8 @@ Cada handler valida su entrada con Zod:
 - Nombre: 1–120 caracteres.
 - Dirección: 1–200 caracteres.
 - Indicaciones/notas: máximo 500 caracteres.
-- Fecha: formato `YYYY-MM-DD` y fecha real (rechaza `2026-02-30`).
+- Fecha de nacimiento: formato `YYYY-MM-DD` (aún no rechaza fechas inexistentes como `2026-02-30`).
+- Rango de reportes: fechas `YYYY-MM-DD` reales (rechaza `2026-02-30`).
 - Estados destino: solo `confirmado | entregado | cancelado`; `pendiente` no se puede asignar por API.
 - IDs: enteros positivos.
 - Cuerpo JSON limitado a 10 KB (2–5 KB en endpoints sensibles).
@@ -134,7 +136,7 @@ El `iframe` de OpenStreetMap usa `sandbox="allow-scripts allow-same-origin"` y
 ## Pruebas
 
 ```bash
-npm test          # 29 pruebas unitarias con Vitest
+npm test          # pruebas unitarias con Vitest
 npm run typecheck
 npm run lint
 npm run build
@@ -146,7 +148,7 @@ Zod, transiciones de estado y agrupación de reportes por zona horaria.
 ## Riesgos residuales (conscientes)
 
 1. **Contraseña compartida.** Quien la tenga puede hacer todo; no hay usuarios ni auditoría por empleado.
-2. **Registro público sin verificación.** Cualquiera que conozca un teléfono puede consultar o **sobrescribir** los datos de ese cliente. La solución definitiva es verificación por OTP (WhatsApp/SMS).
+2. **Registro público sin verificación.** Un cliente antiguo sin contraseña puede ser reclamado por cualquiera que conozca su teléfono (el registro le asigna la contraseña nueva). La solución definitiva es verificación por OTP (WhatsApp/SMS).
 3. **Rate limit en memoria.** No se comparte entre instancias ni sobrevive un reinicio.
 4. **IP de confianza.** Si no hay proxy, el límite se aplica a una sola clave `local`.
 5. **Sin logs de auditoría.** No se registra quién confirmó/entregó cada domicilio.

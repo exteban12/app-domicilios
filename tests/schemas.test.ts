@@ -1,28 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buscarClienteQuerySchema, crearClienteSchema } from "@/backend/modules/clientes/clientes.schemas";
+import { buscarClienteQuerySchema } from "@/backend/modules/clientes/clientes.schemas";
 import { cambiarEstadoDomicilioSchema } from "@/backend/modules/domicilios/domicilios.schemas";
 import { reporteQuerySchema } from "@/backend/modules/reportes/reportes.schemas";
 
-const clienteValido = {
-  nombre: "Ana Pérez",
-  telefono: "300 123 4567",
-  direccion: "Calle 10 #5-20",
-  fechaNacimiento: "1990-05-05",
-};
-
 describe("validación de entrada", () => {
-  it("acepta un cliente válido", () => {
-    expect(crearClienteSchema.safeParse(clienteValido).success).toBe(true);
-  });
-
-  it("rechaza teléfonos y campos inválidos", () => {
-    expect(crearClienteSchema.safeParse({ ...clienteValido, telefono: "abc" }).success).toBe(false);
-    expect(crearClienteSchema.safeParse({ ...clienteValido, telefono: "123" }).success).toBe(false);
-    expect(crearClienteSchema.safeParse({ ...clienteValido, nombre: "" }).success).toBe(false);
-    expect(crearClienteSchema.safeParse({ ...clienteValido, direccion: "x".repeat(201) }).success).toBe(false);
-    expect(crearClienteSchema.safeParse({ ...clienteValido, fechaNacimiento: "05/05/1990" }).success).toBe(false);
-  });
-
   it("limita la búsqueda y exige sesión solo por intención", () => {
     expect(buscarClienteQuerySchema.safeParse({ telefono: "3001234567" }).success).toBe(true);
     expect(buscarClienteQuerySchema.safeParse({ q: "a" }).success).toBe(false);

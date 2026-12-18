@@ -1,4 +1,5 @@
 import { prisma } from "@/backend/core/db";
+import { clientePublicoSelect } from "@/backend/modules/clientes/cliente-select";
 
 export function parseFechaNacimiento(value: unknown) {
   if (!value) return null;
@@ -9,7 +10,7 @@ export function parseFechaNacimiento(value: unknown) {
 }
 
 export function findClienteByTelefono(telefono: string) {
-  return prisma.cliente.findUnique({ where: { telefono } });
+  return prisma.cliente.findUnique({ where: { telefono }, select: clientePublicoSelect });
 }
 
 export function searchClientes(q: string) {
@@ -20,49 +21,17 @@ export function searchClientes(q: string) {
         { nombre: { contains: q } },
       ],
     },
+    select: clientePublicoSelect,
     orderBy: { actualizadoEn: "desc" },
     take: 50,
   });
 }
 
 export function listClientes() {
-  return prisma.cliente.findMany({ orderBy: { nombre: "asc" } });
-}
-
-export type ClienteConPedidoInput = {
-  nombre: string;
-  telefono: string;
-  direccion: string;
-  indicaciones: string | null;
-  fechaNacimiento: Date;
-  crearPedido: boolean;
-  notaPedido: string | null;
-};
-
-export function guardarClienteConPedido(input: ClienteConPedidoInput) {
-  const { nombre, telefono, direccion, indicaciones, fechaNacimiento, crearPedido, notaPedido } = input;
-
-  return prisma.$transaction(async (tx) => {
-    const cliente = await tx.cliente.upsert({
-      where: { telefono },
-      update: { nombre, direccion, indicaciones, fechaNacimiento },
-      create: { nombre, telefono, direccion, indicaciones, fechaNacimiento },
-    });
-
-    let domicilio = null;
-    if (crearPedido) {
-      domicilio = await tx.domicilio.create({
-        data: {
-          clienteId: cliente.id,
-          turnoId: null,
-          numeroTurno: null,
-          notaPedido,
-          estado: "pendiente",
-          confirmadoEn: null,
-        },
-      });
-    }
-
-    return { cliente, domicilio };
+  return prisma.cliente.findMany({
+    select: clientePublicoSelect,
+    orderBy: { nombre: "asc" },
   });
 }
+
+

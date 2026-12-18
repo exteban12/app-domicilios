@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 export function getClientIp(req: Request) {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim();
@@ -25,6 +23,3 @@ export async function parseJsonBody(req: Request, maxBytes = 10_000): Promise<Js
   }
 }
 
-export function jsonError(error: string, status: number) {
-  return NextResponse.json({ error }, { status });
-}

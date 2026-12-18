@@ -1,1 +1,1 @@
-export { GET, POST } from "@/backend/modules/clientes/handlers/clientes";
+export { GET } from "@/backend/modules/clientes/handlers/clientes";

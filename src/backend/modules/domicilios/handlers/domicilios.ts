@@ -51,6 +51,9 @@ export async function POST(req: Request) {
     if (e instanceof Error && e.message === "TURNO_CERRADO") {
       return NextResponse.json({ error: "El turno no está abierto" }, { status: 400 });
     }
+    if (e instanceof Error && e.message === "CLIENTE_NO_ENCONTRADO") {
+      return NextResponse.json({ error: "Cliente no encontrado" }, { status: 404 });
+    }
     return NextResponse.json({ error: "No se pudo registrar el domicilio" }, { status: 500 });
   }
 }

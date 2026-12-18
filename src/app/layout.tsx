@@ -14,8 +14,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Domicilios - Restaurante",
-  description: "Registro de datos y gestión de domicilios",
+  title: "LA MORDIDA · Fabricamos sabores",
+  description: "Carta, pedidos y domicilios de LA MORDIDA en Magangué, Bolívar.",
 };
 
 export default function RootLayout({
